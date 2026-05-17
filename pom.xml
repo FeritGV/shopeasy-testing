@@ -62,7 +62,7 @@
                 <version>3.2.5</version>
                 <configuration>
                     <!-- Enable Java assertions for Design by Contract (Task 3) -->
-                    <argLine>@{argLine} -ea</argLine>
+                    <argLine>-ea</argLine>
                 </configuration>
             </plugin>
 
