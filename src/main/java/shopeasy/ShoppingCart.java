@@ -33,16 +33,23 @@ public class ShoppingCart {
      */
     public void addItem(Product product, int quantity) {
         // TODO (Task 3): add assert pre-condition here
+        assert product != null; //Checks if product is not null
+        assert quantity > 0; //Ensures that quantity is a positive integer
 
+        int previousCount = itemCount();
         for (CartItem item : items) {
             if (item.getProduct().getId().equals(product.getId())) {
                 item.setQuantity(item.getQuantity() + quantity);
                 // TODO (Task 3): add assert post-condition here
+                assert total() >= 0; //Cart total must never be negative
+                assert itemCount() >= previousCount; //Checks if updated quantity is higher than previous
                 return;
             }
         }
         items.add(new CartItem(product, quantity));
         // TODO (Task 3): add assert post-condition here
+        assert itemCount() == previousCount + 1; //Cart item count must be incremented after adding new one
+        assert total() >= 0; //Cart total must never be negative
     }
 
     /**
@@ -87,11 +94,16 @@ public class ShoppingCart {
      */
     public double applyDiscount(double discountRate) {
         // TODO (Task 3): add assert pre-condition here
+        assert discountRate >= 0 && discountRate <= 100; //Ensures that discount rate is in [0, 100]
 
         double rawTotal = total();
         double discounted = rawTotal - (rawTotal * discountRate / 100);
 
         // TODO (Task 3): add assert post-condition here
+        if (discountRate > 0){
+            assert discounted <= rawTotal; // Discounted price must never exceed original price
+        }
+        assert total() >= 0; //Final price must never be negative
         return discounted;
     }
 
