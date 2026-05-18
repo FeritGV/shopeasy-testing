@@ -8,6 +8,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 /**
@@ -51,32 +53,93 @@ class OrderProcessorMockTest {
 
     private ShoppingCart cart;
     private Product widget;
+    private Product laptop;
 
     @BeforeEach
     void setUp() {
         cart   = new ShoppingCart();
         widget = new Product("P001", "Widget", 25.0, 100);
+        laptop = new Product("P002", "Laptop", 1000.0, 10);
     }
 
     // -----------------------------------------------------------------------
-    // TODO: Write your mock-based tests below.
-    //
-    // EXAMPLE STRUCTURE — happy path:
-    //
-    // @Test
-    // void process_inventoryOkAndPaymentOk_returnsOrder() {
-    //     cart.addItem(widget, 2);
-    //
-    //     when(inventoryService.isAvailable(widget, 2)).thenReturn(true);
-    //     when(paymentGateway.charge("customer-1", 50.0)).thenReturn(true);
-    //
-    //     Order order = orderProcessor.process("customer-1", cart);
-    //
-    //     assertThat(order).isNotNull();
-    //     assertThat(order.getCustomerId()).isEqualTo("customer-1");
-    //     assertThat(order.getTotal()).isEqualTo(50.0);
-    //     verify(paymentGateway).charge("customer-1", 50.0);
-    // }
-    // -----------------------------------------------------------------------
+    // Task 5 - Mocks and Stubs
 
+    // SCENARIO 1 | Inventory is available and payment succeeds.
+    // Expected: process() method should return a valid Order object.
+    @Test
+    void process_inventoryOkAndPaymentOk_returnsOrder(){
+        cart.addItem(widget, 2);
+
+        when(inventoryService.isAvailable(widget, 2)).thenReturn(true);
+        when(paymentGateway.charge("customer-1", 50.0)).thenReturn(true);
+
+        Order order = orderProcessor.process("customer-1", cart);
+
+        assertThat(order).isNotNull();
+        assertThat(order.getCustomerId()).isEqualTo("customer-1");
+        assertThat(order.getTotal()).isEqualTo(50.0);
+
+        verify(paymentGateway).charge("customer-1", 50.0);
+    }
+
+    // SCENARIO 2 | Inventory failure - requested quantity is not available.
+    // Expected: process() method returnss null and payment is never attempted.
+    @Test
+    void process_inventoryFailure_returnsNullAndNeverCharges(){
+        cart.addItem(widget, 5);
+        when(inventoryService.isAvailable(widget, 5)).thenReturn(false);
+        
+        Order order = orderProcessor.process("customer-1", cart);
+        assertThat(order).isNull();
+
+        verify(paymentGateway, never()).charge(anyString(), anyDouble());
+    }
+
+    // SCENARIO 3 | Payment failure - inventory succeeds but payment is declined.
+    // Expected: process() method returns null.
+    @Test
+    void process_paymentFailure_returnsNull(){
+        cart.addItem(widget, 2);
+        when(inventoryService.isAvailable(widget, 2)).thenReturn(true);
+        when(paymentGateway.charge("customer-1", 50.0)).thenReturn(false);
+
+        Order order = orderProcessor.process("customer-1", cart);
+        assertThat(order).isNull();
+
+        verify(paymentGateway).charge("customer-1", 50.0);
+
+    }
+
+    // SCENARIO 4 | Partial inventory availability - one item is available but other one is not.
+    // Expected: Entire order should fail and payment should never occur.
+    @Test
+    void process_partialInventoryFailure_abortsEntireOrder(){
+        cart.addItem(widget, 2);
+        cart.addItem(laptop, 1);
+
+        when(inventoryService.isAvailable(widget, 2)).thenReturn(true);
+        when(inventoryService.isAvailable(laptop, 1)).thenReturn(false);
+
+        Order order = orderProcessor.process("customer-1", cart);
+        assertThat(order).isNull();
+
+        verify(paymentGateway, never()).charge(anyString(), anyDouble());
+    }
+
+    // SCENARIO 5 | Empty cart should throw exception.
+    // Expected: Order process should throw IllegalArgumentException.
+    @Test
+    void process_emptyCart_throwsExceptionZ(){
+        assertThatThrownBy(() -> orderProcessor.process("customer-1", cart)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // SCENARIO 6 | Blank customer id should throw exception.
+    // Expected: Order process should throw IllegalArgumentException.
+    @Test
+    void process_blankCustomerId_throwsException(){
+        cart.addItem(widget, 1);
+        assertThatThrownBy(() -> orderProcessor.process(" ", cart)).isInstanceOf(IllegalArgumentException.class);
+    }
+    // -----------------------------------------------------------------------
 }
